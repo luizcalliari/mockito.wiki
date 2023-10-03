@@ -60,7 +60,7 @@ The function test, using the method `one()` from `Mockito` will be something lik
     from file import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
@@ -94,7 +94,7 @@ To assign the alias `potato` to the `name` column within the function, provide t
     from file import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
@@ -126,7 +126,7 @@ If a column is passed to `Mockito` that does not exist in `DEFAULT_BASES` for th
     from file import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
@@ -170,10 +170,10 @@ _**Test_file.py**_
     from mockito.mockito import Mockito
 
     from data_file import DEFAULT_BASES
-    from file import return_table_data
+    from file2 import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file2.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.join.return_value.with_entities.return_value.first.return_value = (
@@ -211,7 +211,7 @@ This method is similar to `one()` but will return a list of all combinations in 
     from file import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
@@ -249,7 +249,7 @@ The `all_combinations` method has the `return_dicts` parameter (which by default
     from file import return_table_data
     
     
-    @mock_patch('file1.Table1')
+    @mock_patch('file.Table1')
     class TestReturnData():
     def test_retorn_data(self, mock_table1):
         mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
@@ -266,3 +266,62 @@ The `all_combinations` method has the `return_dicts` parameter (which by default
 Outputs:
 
     [{"id": 1, "name": "Guest"}, {"id": 2, "name": "Some One"}]
+
+## Joins
+Just like in the case of the `one()` method, you can pass the table name and its columns to `Mockito`, the difference is that `Mockito` will combine all possible values. In the example below, table1 has 2 possible values, and table2 has only 1, thus `all_combinations` returns 2 results, being a combination of the first value from `table1` with the only value from `table2`, and the second value from the `table1` with a single value from the `table2`.
+
+    from mockito.mockito import Mockito
+
+    from data_file import DEFAULT_BASES
+    from file2 import return_table_data
+    
+    
+    @mock_patch('file2.Table1')
+    class TestReturnData():
+    def test_retorn_data(self, mock_table1):
+        mock_table1.query.filter.return_value.join.return_value.with_entities.return_value.first.return_value = (
+            Mockito(
+                data_dict={
+                    "table1": ["id", "name"],
+                    "table2": ["description"],
+                },
+                data_bases=DEFAULT_BASES,
+            ).all_combinations()
+        )
+        
+        response = return_table_data(id = 1)
+        print(response)
+        print(response[0].id)
+        print(response[0].name)
+        print(response[0].description)
+        print(response[0].to_dict())
+        print(response[1].id)
+        print(response[1].name)
+        print(response[1].description)
+        print(response[1].to_dict())
+
+Outputs:
+
+    [<MoMock>, <MoMock>]
+    1
+    Guest
+    Super important data
+    {"id": 1, "name": "Guest", "description": "Super important data"}
+    2
+    Some One
+    Super important data
+    {"id": 2, "name": "Some One", "description": "Super important data"}
+
+The table below is a representation of how `MoMock` elements would be constructed:
+
+> Values |First value from table2
+>--------|------------
+> First value from table1 | First MoMock
+> Second value from table1 | Second MoMock
+
+If `table2` also had 2 values, the `all_combinations` method would return a list with 4 combinations, with the structure:
+
+> Values |First value from table2 | Second value from table2
+>--------|------------|------------
+> First value from table1 | First MoMock | Third MoMock
+> Second value from table1 | Second MoMock | Fourth MoMock
