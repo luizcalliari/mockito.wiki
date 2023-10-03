@@ -70,7 +70,7 @@ The function test, using the method `one()` from `Mockito` will be something lik
             ).one()
         )
         
-        response = retorna_profile(id = 1)
+        response = return_table_data(id = 1)
         print(response)
         print(response.id)
         print(response.name)
@@ -104,7 +104,7 @@ To assign the alias `potato` to the `name` column within the function, provide t
             ).one()
         )
         
-        response = retorna_profile(id = 1)
+        response = return_table_data(id = 1)
         print(response)
         print(response.id)
         print(response.potato)
@@ -136,7 +136,7 @@ If a column is passed to `Mockito` that does not exist in `DEFAULT_BASES` for th
             ).one()
         )
         
-        response = retorna_profile(id = 1)
+        response = return_table_data(id = 1)
         print(response)
         print(response.id)
         print(response.foo)
@@ -149,4 +149,120 @@ Outputs:
     invalid column
     {"id": 1, "foo": "invalid column"}
 
-##Joins
+## Joins
+To retrieve data from multiple tables, you can achieve this by providing the table name along with its respective columns to `Mockito`. In the example below, it will return the `id` and `name` columns from `table1`, as well as the `description` column from the `table2`:
+_**file2.py**_
+
+    def return_table_data(id):
+        table_data = Table1.query.filter(
+            Table1.id == id
+        ).join(
+            Table2, "some valid condition here"
+        ).with_entities(
+            Table1.id,
+            Table1.name
+        ).first()
+        
+        return table_data
+
+_**Test_file.py**_
+
+    from mockito.mockito import Mockito
+
+    from data_file import DEFAULT_BASES
+    from file import return_table_data
+    
+    
+    @mock_patch('file1.Table1')
+    class TestReturnData():
+    def test_retorn_data(self, mock_table1):
+        mock_table1.query.filter.return_value.join.return_value.with_entities.return_value.first.return_value = (
+            Mockito(
+                data_dict={
+                    "table1": ["id", "name"],
+                    "table2": ["description"],
+                },
+                data_bases=DEFAULT_BASES,
+            ).one()
+        )
+        
+        response = return_table_data(id = 1)
+        print(response)
+        print(response.id)
+        print(response.name)
+        print(response.description)
+        print(response.to_dict())
+
+Outputs:
+
+    <MoMock>
+    1
+    Guest
+    Super important data
+    {"id": 1, "name": "Guest": "description": "Super important data"}
+
+# Method all_combinations()
+## Basic utilization:
+This method is similar to `one()` but will return a list of all combinations in the `DEFAULT_TABLES` variable.
+
+    from mockito.mockito import Mockito
+
+    from data_file import DEFAULT_BASES
+    from file import return_table_data
+    
+    
+    @mock_patch('file1.Table1')
+    class TestReturnData():
+    def test_retorn_data(self, mock_table1):
+        mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
+            Mockito(
+                data_dict={"table1": ["id", "name"]},
+                data_bases=DEFAULT_BASES,
+            ).all_combinations()
+        )
+        
+        response = return_table_data(id = 1)
+        print(response)
+        print(response[0].id)
+        print(response[0].name)
+        print(response[0].to_dict())
+        print(response[1].id)
+        print(response[1].name)
+        print(response[1].to_dict())
+
+Outputs:
+
+    [<MoMock>, <MoMock>]
+    1
+    Guest
+    {"id": 1, "name": "Guest"}
+    2
+    Some One
+    {"id": 2, "name": "Some One"}
+
+## Return list of dictionaries:
+The `all_combinations` method has the `return_dicts` parameter (which by default is equal to `False`) and if changed to `True`, it will return a list of dictionaries instead of `MoMock` objects.
+
+    from mockito.mockito import Mockito
+
+    from data_file import DEFAULT_BASES
+    from file import return_table_data
+    
+    
+    @mock_patch('file1.Table1')
+    class TestReturnData():
+    def test_retorn_data(self, mock_table1):
+        mock_table1.query.filter.return_value.with_entities.return_value.first.return_value = (
+            Mockito(
+                data_dict={"table1": ["id", "name"]},
+                data_bases=DEFAULT_BASES,
+            ).all_combinations(return_dicts=True)
+        )
+        
+        response = return_table_data(id = 1)
+        print(response)
+
+
+Outputs:
+
+    [{"id": 1, "name": "Guest"}, {"id": 2, "name": "Some One"}]
